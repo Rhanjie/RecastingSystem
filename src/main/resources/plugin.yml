@@ -1,0 +1,10 @@
+name: RecastingSystem
+version: 1.0-SNAPSHOT
+author: RhAnjiE
+main: com.github.rhanjie.recastingsystem.RecastingSystem
+api-version: "1.13"
+depend: [NBTAPI]
+
+commands:
+  rs:
+    description: Przedrostek dla ogólnych komend pluginu
