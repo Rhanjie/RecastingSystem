@@ -54,11 +54,6 @@ class ConfigManager {
             config.addDefault("MySQL.Username", "root")
             config.addDefault("MySQL.Password", "")
 
-            config.addDefault("RecastingSystem.ResetNoticesTime", 6)
-            config.addDefault("RecastingSystem.NoticeAmount", 12)
-            config.addDefault("RecastingSystem.PlayerMaxQuests", 2)
-            config.addDefault("RecastingSystem.QuestExpireTime", 2)
-
             RecastingSystem.access.saveConfig()
         }
 

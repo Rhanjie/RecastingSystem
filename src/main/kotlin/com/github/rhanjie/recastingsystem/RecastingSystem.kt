@@ -1,8 +1,12 @@
 package com.github.rhanjie.recastingsystem
 
+import com.github.rhanjie.recastingsystem.listeners.FurnaceMenuInteractionListener
+import com.github.rhanjie.recastingsystem.listeners.OpenFurnaceListener
+import com.github.rhanjie.recastingsystem.models.FoundryFurnance
 import com.github.rhanjie.recastingsystem.utilities.ConfigManager
 import com.github.rhanjie.recastingsystem.utilities.database.DatabaseManager
 import org.bukkit.Bukkit
+import org.bukkit.Location
 import org.bukkit.plugin.java.JavaPlugin
 
 class RecastingSystem : JavaPlugin() {
@@ -13,6 +17,8 @@ class RecastingSystem : JavaPlugin() {
 
     lateinit var databaseManager: DatabaseManager
         private set
+
+    var foundryFurnances = mutableMapOf<Location, FoundryFurnance>()
 
     override fun onEnable() {
         access = this
@@ -47,19 +53,12 @@ class RecastingSystem : JavaPlugin() {
             return
         }
 
-        val createNoticeBoardsListTable =
-            "CREATE TABLE IF NOT EXISTS notice_boards(id INT AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
+        val createFoundryFurnacesListTable =
+            "CREATE TABLE IF NOT EXISTS foundry_furnaces(id INT AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
                     "world_uuid VARCHAR(100) NOT NULL, pos_x INT NOT NULL, pos_y INT NOT NULL, pos_z INT NOT NULL) " +
                     "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
-        databaseManager.updateQuery().setQuery(createNoticeBoardsListTable)!!.execute()
-
-        val createNoticeBoardQuestsListTable =
-            "CREATE TABLE IF NOT EXISTS notice_board_quests(id INT AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-                    "name VARCHAR(50) NOT NULL, notice_board_id INT NOT NULL, owner_id VARCHAR(100) NOT NULL, " +
-                    "created_at DATETIME NOT NULL, remove_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
-
-        databaseManager.updateQuery().setQuery(createNoticeBoardQuestsListTable)!!.execute()
+        databaseManager.updateQuery().setQuery(createFoundryFurnacesListTable)!!.execute()
     }
 
     private fun registerCommands() {
@@ -69,7 +68,8 @@ class RecastingSystem : JavaPlugin() {
     private fun registerListeners() {
         val manager = this.server.pluginManager
 
-        //manager.registerEvents(something(), this)
+        manager.registerEvents(OpenFurnaceListener(), this)
+        manager.registerEvents(FurnaceMenuInteractionListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {
