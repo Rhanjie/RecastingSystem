@@ -13,7 +13,7 @@ import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import kotlin.math.absoluteValue
 
-class FoundryFurnance constructor(val location: Location) {
+class FoundryFurnace constructor(val location: Location) {
     lateinit var inventory: Inventory
         private set
 

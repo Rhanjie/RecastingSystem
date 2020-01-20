@@ -13,17 +13,17 @@ class FurnaceMenuInteractionListener : Listener {
         val player = event.whoClicked as? Player ?: return
 
         val location = player.getTargetBlock(null, 10).location
-        val furnances = RecastingSystem.access.foundryFurnances
+        val furnaces = RecastingSystem.access.foundryFurnaces
 
-        if (!furnances.containsKey(location)) {
+        if (!furnaces.containsKey(location)) {
             return
         }
 
-        val furnance = furnances[location]!!
-        if (event.clickedInventory != furnance.inventory) {
+        val furnace = furnaces[location]!!
+        if (event.clickedInventory != furnace.inventory) {
             return
         }
 
-        furnance.serveInteraction(player, event)
+        furnace.serveInteraction(player, event)
     }
 }

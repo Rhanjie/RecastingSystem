@@ -18,14 +18,14 @@ class OpenFurnaceListener: Listener {
             return
 
         val location = block.location
-        val foundryFurnances = RecastingSystem.access.foundryFurnances
+        val foundryFurnaces = RecastingSystem.access.foundryFurnaces
 
-        if (!foundryFurnances.containsKey(location))
+        if (!foundryFurnaces.containsKey(location))
             return
 
-        val foundryFurnance = foundryFurnances[location]!!
+        val foundryFurnace = foundryFurnaces[location]!!
         event.isCancelled = true
 
-        player.openInventory(foundryFurnance.inventory)
+        player.openInventory(foundryFurnace.inventory)
     }
 }

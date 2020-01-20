@@ -1,7 +1,9 @@
 package com.github.rhanjie.recastingsystem.commands
 
 import com.github.rhanjie.recastingsystem.RecastingSystem
+import com.github.rhanjie.recastingsystem.utilities.UsefulMethods
 import org.bukkit.ChatColor
+import org.bukkit.Material
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
@@ -26,6 +28,7 @@ class PluginCommands : CommandExecutor {
         when (argument) {
             "h", "help"         -> return this.helpCommand(sender)
             "i", "info"         -> return this.infoCommand(sender)
+            "f", "furnace"      -> return this.createFurnaceCommand(sender)
 
             else -> sender.sendMessage("${ChatColor.RED}Nieznana komenda!")
         }
@@ -36,10 +39,10 @@ class PluginCommands : CommandExecutor {
     private fun helpCommand(sender: CommandSender): Boolean {
         val help = StringBuilder().apply {
             append("--- [LISTA KOMEND] ---\n")
-            append("${ChatColor.GREEN}/nb help\n")
-            append("${ChatColor.GREEN}/nb info\n")
-            append("${ChatColor.GREEN}/nb reload\n")
-            append("${ChatColor.GREEN}/stworztablice\n")
+            append("${ChatColor.GREEN}/rs help\n")
+            append("${ChatColor.GREEN}/rs info\n")
+            append("${ChatColor.GREEN}/rs reload\n")
+            append("${ChatColor.GREEN}/rs furnace\n")
         }
 
         sender.sendMessage(help.toString())
@@ -70,6 +73,30 @@ class PluginCommands : CommandExecutor {
 
         RecastingSystem.access.reload()
         sender.sendMessage("${ChatColor.GOLD}[RecastingSystem] ${ChatColor.GREEN}Plugin został przeładowany!")
+
+        return true
+    }
+
+    private fun createFurnaceCommand(sender: Player): Boolean {
+        val ignoredMaterials = setOf(
+            Material.AIR, Material.CAVE_AIR, Material.VOID_AIR,
+            Material.GRASS, Material.CHORUS_FLOWER)
+
+        val block = sender.getTargetBlock(ignoredMaterials, 10)
+        val location = block.location
+        location.y += 1
+
+        val foundryFurnaces = RecastingSystem.access.foundryFurnaces
+        if (foundryFurnaces.containsKey(location)) {
+            sender.sendMessage("${ChatColor.RED}Na podanej pozycji juz istnieje piec hutniczy!")
+
+            return false
+        }
+
+        location.block.type = Material.FURNACE
+
+        UsefulMethods.addFoundryFurnace(location)
+        sender.sendMessage("${ChatColor.GREEN}Stworzyłeś piec hutniczy!")
 
         return true
     }

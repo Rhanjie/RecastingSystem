@@ -1,13 +1,16 @@
 package com.github.rhanjie.recastingsystem
 
+import com.github.rhanjie.recastingsystem.commands.PluginCommands
 import com.github.rhanjie.recastingsystem.listeners.FurnaceMenuInteractionListener
 import com.github.rhanjie.recastingsystem.listeners.OpenFurnaceListener
-import com.github.rhanjie.recastingsystem.models.FoundryFurnance
+import com.github.rhanjie.recastingsystem.models.FoundryFurnace
 import com.github.rhanjie.recastingsystem.utilities.ConfigManager
+import com.github.rhanjie.recastingsystem.utilities.UsefulMethods
 import com.github.rhanjie.recastingsystem.utilities.database.DatabaseManager
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.plugin.java.JavaPlugin
+import java.util.*
 
 class RecastingSystem : JavaPlugin() {
     companion object {
@@ -18,7 +21,7 @@ class RecastingSystem : JavaPlugin() {
     lateinit var databaseManager: DatabaseManager
         private set
 
-    var foundryFurnances = mutableMapOf<Location, FoundryFurnance>()
+    var foundryFurnaces = mutableMapOf<Location, FoundryFurnace>()
 
     override fun onEnable() {
         access = this
@@ -29,13 +32,17 @@ class RecastingSystem : JavaPlugin() {
         this.initMySQL()
         this.registerCommands()
         this.registerListeners()
+        this.saveFoundryFurnaceToCache()
     }
 
     fun reload() {
+        foundryFurnaces.clear()
+
         this.reloadConfig()
         ConfigManager.loadAll()
 
         this.initMySQL()
+        this.saveFoundryFurnaceToCache()
     }
 
     private fun initMySQL() {
@@ -62,7 +69,7 @@ class RecastingSystem : JavaPlugin() {
     }
 
     private fun registerCommands() {
-        //this.getCommand("rs")!!.setExecutor(PluginCommands())
+        this.getCommand("rs")!!.setExecutor(PluginCommands())
     }
 
     private fun registerListeners() {
@@ -105,5 +112,30 @@ class RecastingSystem : JavaPlugin() {
         databaseManager = DatabaseManager(connectionString, username, password)
 
         return true
+    }
+
+    private fun saveFoundryFurnaceToCache() {
+        val data = UsefulMethods.getAllFoundryFurnacesFromDatabase()
+        data?: return
+
+        while(data.next()) {
+            val id = data.getInt("id")
+            val x = data.getInt("pos_x").toDouble()
+            val y = data.getInt("pos_y").toDouble()
+            val z = data.getInt("pos_z").toDouble()
+
+            val uuid = data.getString("world_uuid")
+            val world = Bukkit.getWorld(UUID.fromString(uuid))
+
+            val location = Location(world, x, y, z)
+            if (foundryFurnaces.containsKey(location)) {
+                Bukkit.getLogger().warning("[NoticeBoard] Znaleziono zdublowane " +
+                        "obiekty pieców hutniczych w bazie danych!!")
+
+                continue
+            }
+
+            foundryFurnaces[location] = FoundryFurnace(location)
+        }
     }
 }
