@@ -1,5 +1,8 @@
 package com.github.rhanjie.recastingsystem.models
 
+import com.github.rhanjie.recastingsystem.RecastingSystem
+import nl.knokko.customitems.plugin.CustomItemsPlugin
+import nl.knokko.customitems.plugin.set.item.CustomItem
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Location
@@ -7,11 +10,9 @@ import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.InventoryAction
 import org.bukkit.event.inventory.InventoryClickEvent
-import org.bukkit.event.inventory.InventoryType
-import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
-import kotlin.math.absoluteValue
+
 
 class FoundryFurnace constructor(val location: Location) {
     lateinit var inventory: Inventory
@@ -48,9 +49,6 @@ class FoundryFurnace constructor(val location: Location) {
 
     fun serveInteraction(player: Player, event: InventoryClickEvent) {
         val slot = event.slot
-        val action = event.action
-        val item = event.currentItem
-
 
         when (slot) {
             0, 3, 5, 8 -> event.isCancelled = true
@@ -92,13 +90,51 @@ class FoundryFurnace constructor(val location: Location) {
     }
 
     private fun castBars(player: Player, event: InventoryClickEvent) {
-        //TODO: Check if mixture should create any ingot
+        val ingotName = getIngotFromMixture()
+        if (ingotName != "") {
+            val ingot: CustomItem = CustomItemsPlugin.getInstance().set.getItem(ingotName)
+            player.inventory.addItem(ingot.create(1))
+
+            player.sendMessage("${ChatColor.GREEN}Z mieszaniny wytopiła się nowa wspaniała sztabka!")
+        }
+
+        else  player.sendMessage("${ChatColor.RED}Niestety z mieszaniny nie powstała żadna sztabka!")
 
         mixtureContent.clear()
         this.updateInfo()
+    }
 
-        player.sendMessage("${ChatColor.RED}Niestety z mieszaniny nie powstała żadna sztabka!")
-        //player.sendMessage("${ChatColor.GREEN}Z mieszaniny wytopiła się nowa wspaniała sztabka!")
+    private fun getIngotFromMixture(): String {
+        val castingRecipes = RecastingSystem.access.castingRecipes
+
+        for (recipe in castingRecipes) {
+            var isThatRecipe = true
+
+            for (element in recipe.value) {
+                try {
+                    val material = Material.valueOf(element.material)
+
+                    if (!mixtureContent.containsKey(material) || mixtureContent[material] != element.amount) {
+                        isThatRecipe = false
+
+                        break
+                    }
+                }
+
+                catch (exception: IllegalArgumentException) {
+                    Bukkit.getLogger().warning("Casting recipe has undefined material!")
+                    isThatRecipe = false
+
+                    break
+                }
+            }
+
+            if (isThatRecipe) {
+                return recipe.key
+            }
+        }
+
+        return ""
     }
 
     private fun removeMixture(player: Player, event: InventoryClickEvent) {

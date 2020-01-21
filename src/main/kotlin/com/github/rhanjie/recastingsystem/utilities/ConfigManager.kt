@@ -54,6 +54,27 @@ class ConfigManager {
             config.addDefault("MySQL.Username", "root")
             config.addDefault("MySQL.Password", "")
 
+            config.addDefault("Recipes.iron", mapOf(
+                Material.IRON_ORE.toString() to 1
+            ))
+
+            config.addDefault("Recipes.steel", mapOf(
+                Material.IRON_ORE.toString() to 1,
+                Material.FLINT.toString() to 5
+            ))
+
+            config.addDefault("Recipes.silver", mapOf(
+                Material.IRON_ORE.toString() to 1,
+                Material.GOLD_ORE.toString() to 1,
+                Material.FLINT.toString() to 3
+            ))
+
+            config.addDefault("Recipes.arcanium", mapOf(
+                Material.IRON_ORE.toString() to 1,
+                Material.FLINT.toString() to 10,
+                Material.NETHER_WART.toString() to 2
+            ))
+
             RecastingSystem.access.saveConfig()
         }
 

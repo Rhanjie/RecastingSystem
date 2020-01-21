@@ -4,6 +4,7 @@ import com.github.rhanjie.recastingsystem.commands.PluginCommands
 import com.github.rhanjie.recastingsystem.listeners.FurnaceMenuInteractionListener
 import com.github.rhanjie.recastingsystem.listeners.OpenFurnaceListener
 import com.github.rhanjie.recastingsystem.models.FoundryFurnace
+import com.github.rhanjie.recastingsystem.models.ItemModel
 import com.github.rhanjie.recastingsystem.utilities.ConfigManager
 import com.github.rhanjie.recastingsystem.utilities.UsefulMethods
 import com.github.rhanjie.recastingsystem.utilities.database.DatabaseManager
@@ -22,6 +23,7 @@ class RecastingSystem : JavaPlugin() {
         private set
 
     var foundryFurnaces = mutableMapOf<Location, FoundryFurnace>()
+    var castingRecipes = mutableMapOf<String, List<ItemModel>>()
 
     override fun onEnable() {
         access = this
