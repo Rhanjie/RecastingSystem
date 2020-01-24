@@ -16,7 +16,7 @@ class UsefulMethods {
 
             val query = databaseManager.updateQuery()
             val preparedStatement = query.setQuery(
-                "INSERT INTO foundry_furnace (world_uuid, pos_x, pos_y, pos_z) " +
+                "INSERT INTO foundry_furnaces (world_uuid, pos_x, pos_y, pos_z) " +
                         "VALUES (?, ?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE world_uuid = world_uuid;")
 

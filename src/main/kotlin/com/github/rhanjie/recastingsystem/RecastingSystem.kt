@@ -8,10 +8,13 @@ import com.github.rhanjie.recastingsystem.models.ItemModel
 import com.github.rhanjie.recastingsystem.utilities.ConfigManager
 import com.github.rhanjie.recastingsystem.utilities.UsefulMethods
 import com.github.rhanjie.recastingsystem.utilities.database.DatabaseManager
+import nl.knokko.customitems.plugin.CustomItemsPlugin
 import org.bukkit.Bukkit
 import org.bukkit.Location
+import org.bukkit.Material
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.*
+
 
 class RecastingSystem : JavaPlugin() {
     companion object {
@@ -34,6 +37,8 @@ class RecastingSystem : JavaPlugin() {
         this.initMySQL()
         this.registerCommands()
         this.registerListeners()
+
+        this.loadCastingRecipes()
         this.saveFoundryFurnaceToCache()
     }
 
@@ -116,6 +121,46 @@ class RecastingSystem : JavaPlugin() {
         return true
     }
 
+    private fun loadCastingRecipes() {
+        val logger = Bukkit.getLogger()
+
+        val recipes = config.getConfigurationSection("Recipes")!!.getKeys(false)
+        loop@for (ingotName in recipes) {
+            val ingot = CustomItemsPlugin.getInstance().set.getItem(ingotName)
+            if (ingot == null) {
+                logger.warning("[RecastingSystem] Znaleziono nieistniejaca sztabke ($ingotName)! Ignoruję przepis...")
+
+                continue
+            }
+
+            if (ingotName in castingRecipes) {
+                logger.warning("[RecastingSystem] Znaleziono duplikat! Ignoruję przepis...")
+
+                continue
+            }
+
+            val rawElements = config.getConfigurationSection("Recipes.$ingotName")!!.getKeys(false)
+            val elements = mutableListOf<ItemModel>()
+
+            for (element in rawElements) {
+                try {
+                    Material.valueOf(element)
+                }
+
+                catch(exception: IllegalArgumentException) {
+                    logger.warning("[RecastingSystem] Niepoprawny materiał w recepturze! Ignoruję przepis...")
+
+                    continue@loop
+                }
+
+                val amount = config.getInt("Recipes.$ingotName.$element")
+                elements.add(ItemModel(element, amount))
+            }
+
+            castingRecipes[ingotName] = elements
+        }
+    }
+
     private fun saveFoundryFurnaceToCache() {
         val data = UsefulMethods.getAllFoundryFurnacesFromDatabase()
         data?: return
@@ -140,4 +185,8 @@ class RecastingSystem : JavaPlugin() {
             foundryFurnaces[location] = FoundryFurnace(location)
         }
     }
+
+    /*player.getAttribute(Attribute.GENERIC_ARMOR)!!.addModifier(
+        AttributeModifier("generic.armor", 7.0, AttributeModifier.Operation.ADD_NUMBER)
+    )*/
 }

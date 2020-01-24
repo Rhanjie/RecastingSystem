@@ -2,6 +2,8 @@ package com.github.rhanjie.recastingsystem.listeners
 
 import com.github.rhanjie.recastingsystem.RecastingSystem
 import org.bukkit.Material
+import org.bukkit.attribute.Attribute
+import org.bukkit.attribute.AttributeModifier
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
