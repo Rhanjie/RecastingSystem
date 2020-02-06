@@ -13,16 +13,20 @@ import org.bukkit.event.inventory.InventoryMoveItemEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 
-class FoundryFurnace constructor(val location: Location) {
+class FoundryFurnace constructor(val id: Int, var amountToUse: Int, resultItem: ItemStack?) {
     lateinit var inventory: Inventory
         private set
 
     private var infoItem = ItemStack(Material.LAVA_BUCKET, 1)
-    private var amountToUse = 0
-    private var mixtureContent = mutableMapOf<Material, Int>()
+    var mixtureContent = mutableMapOf<Material, Int>()
+        private set
 
     init {
         this.createInventory()
+
+        if (resultItem != null) {
+            inventory.setItem(13, resultItem)
+        }
     }
 
     private fun createInventory() {
@@ -52,6 +56,10 @@ class FoundryFurnace constructor(val location: Location) {
         inventory.setItem(14, backgroundItem)
         inventory.setItem(17, backgroundItem)
 
+        val mainHintItem = ItemStack(Material.ORANGE_STAINED_GLASS_PANE, 1)
+        this.modifyItemName(mainHintItem, "Przedmioty można wrzucać tylko pojedynczo! (PPM)")
+        inventory.setItem(0, mainHintItem)
+
         val hintItem = ItemStack(Material.YELLOW_STAINED_GLASS_PANE, 1)
 
         this.modifyItemName(hintItem, "Miejsce na przedmioty do mieszaniny")
@@ -63,10 +71,10 @@ class FoundryFurnace constructor(val location: Location) {
         this.modifyItemName(hintItem, "Informacje o zawartości mieszaniny i stanie ognia")
         inventory.setItem(3, hintItem)
 
-        this.modifyItemName(hintItem, "Tutaj pojawi się sztabka, jeśli twoja mieszanina spełni wymagania")
+        this.modifyItemName(hintItem, "Tutaj pojawi się przetopiony przedmiot")
         inventory.setItem(4, hintItem)
 
-        this.modifyItemName(hintItem, "Kliknij, aby sprobowac wytopic sztabke z mieszaniny")
+        this.modifyItemName(hintItem, "Kliknij, aby sprobowac wytopic przedmiot z mieszaniny")
         inventory.setItem(6, hintItem)
 
         this.modifyItemName(hintItem, "Kliknij, aby usunac mieszanine")
@@ -81,8 +89,6 @@ class FoundryFurnace constructor(val location: Location) {
     }
 
     fun serveInteraction(player: Player, event: InventoryClickEvent) {
-        player.sendMessage(event.action.toString())
-
         when (event.rawSlot) {
             in 0..8, 9, 12, 14, 17 -> event.isCancelled = true
 
@@ -94,9 +100,24 @@ class FoundryFurnace constructor(val location: Location) {
         }
     }
 
+    fun getResultItemName(): String {
+        val name: String
+        val item = inventory.getItem(13)
+        item ?: return ""
+
+        val customItem = CustomItemsPlugin.getInstance().set.getItem(item)
+        name = if (customItem != null) {
+            customItem.name
+        }
+
+        else item.type.toString()
+
+        return name
+    }
+
     private fun takeIngot(event: InventoryClickEvent) {
         val action = event.action
-        if (action != InventoryAction.PICKUP_ALL) {
+        if (action != InventoryAction.PICKUP_ALL && action != InventoryAction.PICKUP_HALF) {
             event.isCancelled = true
 
             return
@@ -104,62 +125,97 @@ class FoundryFurnace constructor(val location: Location) {
     }
 
     private fun addNewMaterial(player: Player, event: InventoryClickEvent) {
-        val action = event.action
+        val slot = event.rawSlot
 
+        val buggedItem = inventory.getItem(slot)
+        if (buggedItem != null) {
+            player.inventory.addItem(buggedItem)
+
+            inventory.clear(slot)
+        }
+
+        val action = event.action
         if (action != InventoryAction.PLACE_ONE) {
             event.isCancelled = true
+            inventory.clear(slot)
 
             return
         }
 
-        val slot = event.rawSlot
-
         Bukkit.getScheduler().scheduleSyncDelayedTask(
             RecastingSystem.access, {
                 val item = inventory.getItem(slot)
+                inventory.clear(slot)
 
-                val type = item!!.type
-                if (mixtureContent.containsKey(type)) {
-                    val amount = mixtureContent[type]!! + 1
-                    mixtureContent[type] = amount
+                val customItem = CustomItemsPlugin.getInstance().set.getItem(item)
+                if (customItem == null) {
+                    val type = item!!.type
+                    if (mixtureContent.containsKey(type)) {
+                        val amount = mixtureContent[type]!! + item.amount
+                        mixtureContent[type] = amount
+                    }
+
+                    else mixtureContent[type] = item.amount
+
+                    this.updateInfo()
+
+                    player.sendMessage("${ChatColor.GREEN}Dodałeś nowy element do mieszaniny!")
                 }
 
-                else mixtureContent[type] = 1
-
-                inventory.clear(slot)
-                this.updateInfo()
-
-                player.sendMessage("${ChatColor.GREEN}Dodałeś nowy element do mieszaniny!")
-            }, 2L
+                else {
+                    player.sendMessage("${ChatColor.RED}Nie mozesz spalić niestandardowych przedmiotów!")
+                    player.inventory.addItem(item)
+                }
+            }, 100L
         )
     }
 
     private fun addNewFuel(player: Player, event: InventoryClickEvent) {
+        val slot = event.rawSlot
+
+        val buggedItem = inventory.getItem(slot)
+        if (buggedItem != null) {
+            player.inventory.addItem(buggedItem)
+
+            inventory.clear(slot)
+        }
+
         val action = event.action
         if (action != InventoryAction.PLACE_ONE) {
             event.isCancelled = true
+            inventory.clear(slot)
 
             return
         }
 
-        val slot = event.rawSlot
+        val fuelItems = RecastingSystem.access.fuelItems
 
         Bukkit.getScheduler().scheduleSyncDelayedTask(
             RecastingSystem.access, {
                 val item = inventory.getItem(slot)
+                inventory.clear(slot)
 
-                //TODO: Get list from config
-                if (item!!.type == Material.STICK) {
-                    amountToUse += 5
+                val customItem = CustomItemsPlugin.getInstance().set.getItem(item)
+                if (customItem == null) {
+                    val type = item!!.type.toString()
+                    if (type in fuelItems.keys) {
+                        amountToUse += fuelItems[type]!! * item.amount
 
-                    player.sendMessage("${ChatColor.GREEN}Rozpaliłeś ogień!")
+                        player.sendMessage("${ChatColor.GREEN}Zwiększyłeś ogień!")
+                    }
+
+                    else player.sendMessage("${ChatColor.RED}Wrzuciles do ognia niepalacy sie smiec!")
+
+                    this.updateInfo()
                 }
 
-                else player.sendMessage("${ChatColor.RED}Wrzuciles do ognia niepalacy sie smiec!")
+                else {
+                    player.sendMessage("${ChatColor.RED}Nie mozesz spalić niestandardowych przedmiotów!")
 
-                inventory.clear(slot)
-                this.updateInfo()
-            }, 2L
+                    player.inventory.addItem(item)
+                }
+
+            }, 100L
         )
     }
 
@@ -186,19 +242,30 @@ class FoundryFurnace constructor(val location: Location) {
 
         val ingotName = getIngotFromMixture()
         if (ingotName != "") {
-            val ingot = CustomItemsPlugin.getInstance().set.getItem(ingotName)
-            if (ingot != null) {
-                val itemStack = ingot.create(1)
-                inventory.setItem(13, itemStack)
+            var itemStack: ItemStack? = null
 
+            try {
+                val material = Material.valueOf(ingotName)
+                itemStack = ItemStack(material)
+            }
+
+            catch(exception: IllegalArgumentException) {
+                val ingot = CustomItemsPlugin.getInstance().set.getItem(ingotName)
+                if (ingot != null) {
+                    itemStack = ingot.create(1)
+                }
+            }
+
+            if (itemStack != null) {
                 val displayName = itemStack.itemMeta!!.displayName
+                inventory.setItem(13, itemStack)
 
                 player.sendMessage("${ChatColor.GREEN}Z mieszaniny wytopiła się ${ChatColor.GOLD}$displayName${ChatColor.GREEN}!")
             }
 
             else {
-                player.sendMessage("${ChatColor.RED}Niestety z mieszaniny nie powstała żadna sztabka!")
-                Bukkit.getLogger().warning("[RecastingSystem] Sztabka ($ingotName) nie istnieje!")
+                player.sendMessage("${ChatColor.RED}Niestety z mieszaniny nie powstał żaden przedmiot!")
+                Bukkit.getLogger().warning("[RecastingSystem] ($ingotName) nie istnieje!")
             }
         }
 
@@ -238,17 +305,13 @@ class FoundryFurnace constructor(val location: Location) {
     private fun removeMixture(player: Player, event: InventoryClickEvent) {
         event.isCancelled = true
 
-        val action = event.action
-        if (action != InventoryAction.PLACE_ALL)
-            return
-
         mixtureContent.clear()
         this.updateInfo()
 
         player.sendMessage("${ChatColor.GREEN}Wyczysciles mieszanine!")
     }
 
-    private fun updateInfo() {
+    fun updateInfo() {
         val data = infoItem.itemMeta
         data ?: return
 

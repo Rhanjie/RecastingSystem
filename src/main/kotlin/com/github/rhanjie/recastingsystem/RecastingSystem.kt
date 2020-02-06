@@ -1,8 +1,10 @@
 package com.github.rhanjie.recastingsystem
 
 import com.github.rhanjie.recastingsystem.commands.PluginCommands
+import com.github.rhanjie.recastingsystem.listeners.CloseFurnaceWindowListener
 import com.github.rhanjie.recastingsystem.listeners.FurnaceMenuInteractionListener
 import com.github.rhanjie.recastingsystem.listeners.OpenFurnaceListener
+import com.github.rhanjie.recastingsystem.listeners.RemoveFurnaceListener
 import com.github.rhanjie.recastingsystem.models.FoundryFurnace
 import com.github.rhanjie.recastingsystem.models.ItemModel
 import com.github.rhanjie.recastingsystem.utilities.ConfigManager
@@ -12,9 +14,9 @@ import nl.knokko.customitems.plugin.CustomItemsPlugin
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
+import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.*
-
 
 class RecastingSystem : JavaPlugin() {
     companion object {
@@ -27,10 +29,11 @@ class RecastingSystem : JavaPlugin() {
 
     var foundryFurnaces = mutableMapOf<Location, FoundryFurnace>()
     var castingRecipes = mutableMapOf<String, List<ItemModel>>()
+    var fuelItems = mutableMapOf<String, Int>()
 
     override fun onEnable() {
         access = this
-        version = "1.0-Snapshot"
+        version = "1.0"
 
         ConfigManager.loadAll()
 
@@ -39,17 +42,27 @@ class RecastingSystem : JavaPlugin() {
         this.registerListeners()
 
         this.loadCastingRecipes()
-        this.saveFoundryFurnaceToCache()
+        this.loadFoundryFurnaceToCache()
+        this.loadFuelItemsToList()
+    }
+
+    override fun onDisable() {
+        UsefulMethods.saveAllFoundryFurnacesStateToDatabase()
+        UsefulMethods.saveAllFoundryFurnacesContentToDatabase()
     }
 
     fun reload() {
         foundryFurnaces.clear()
+        castingRecipes.clear()
+        fuelItems.clear()
 
         this.reloadConfig()
         ConfigManager.loadAll()
 
         this.initMySQL()
-        this.saveFoundryFurnaceToCache()
+
+        this.loadCastingRecipes()
+        this.loadFuelItemsToList()
     }
 
     private fun initMySQL() {
@@ -68,11 +81,18 @@ class RecastingSystem : JavaPlugin() {
         }
 
         val createFoundryFurnacesListTable =
-            "CREATE TABLE IF NOT EXISTS foundry_furnaces(id INT AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-                    "world_uuid VARCHAR(100) NOT NULL, pos_x INT NOT NULL, pos_y INT NOT NULL, pos_z INT NOT NULL) " +
-                    "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+            """CREATE TABLE IF NOT EXISTS foundry_furnaces(id INT AUTO_INCREMENT NOT NULL PRIMARY KEY, 
+            world_uuid VARCHAR(100) NOT NULL, pos_x INT NOT NULL, pos_y INT NOT NULL, pos_z INT NOT NULL, 
+            fuel_amount INT NOT NULL DEFAULT 0, item_result VARCHAR(30) NOT NULL DEFAULT "") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"""
 
         databaseManager.updateQuery().setQuery(createFoundryFurnacesListTable)!!.execute()
+
+        val createFoundryFurnacesMixtureContentTable =
+            """CREATE TABLE IF NOT EXISTS foundry_furnaces_content(id INT AUTO_INCREMENT NOT NULL PRIMARY KEY, 
+            furnace_id INT, item VARCHAR(30) NOT NULL, amount INT NOT NULL, KEY furnace_id (furnace_id), 
+            FOREIGN KEY (furnace_id) REFERENCES foundry_furnaces(id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"""
+
+        databaseManager.updateQuery().setQuery(createFoundryFurnacesMixtureContentTable)!!.execute()
     }
 
     private fun registerCommands() {
@@ -84,6 +104,8 @@ class RecastingSystem : JavaPlugin() {
 
         manager.registerEvents(OpenFurnaceListener(), this)
         manager.registerEvents(FurnaceMenuInteractionListener(), this)
+        manager.registerEvents(RemoveFurnaceListener(), this)
+        manager.registerEvents(CloseFurnaceWindowListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {
@@ -126,11 +148,17 @@ class RecastingSystem : JavaPlugin() {
 
         val recipes = config.getConfigurationSection("Recipes")!!.getKeys(false)
         loop@for (ingotName in recipes) {
-            val ingot = CustomItemsPlugin.getInstance().set.getItem(ingotName)
-            if (ingot == null) {
-                logger.warning("[RecastingSystem] Znaleziono nieistniejaca sztabke ($ingotName)! Ignoruję przepis...")
+            try {
+                Material.valueOf(ingotName)
+            }
 
-                continue
+            catch(exception: IllegalArgumentException) {
+                val ingot = CustomItemsPlugin.getInstance().set.getItem(ingotName)
+                if (ingot == null) {
+                    logger.warning("[RecastingSystem] Znaleziono nieistniejacy item ($ingotName)! Ignoruję przepis...")
+
+                    continue
+                }
             }
 
             if (ingotName in castingRecipes) {
@@ -161,7 +189,7 @@ class RecastingSystem : JavaPlugin() {
         }
     }
 
-    private fun saveFoundryFurnaceToCache() {
+    private fun loadFoundryFurnaceToCache() {
         val data = UsefulMethods.getAllFoundryFurnacesFromDatabase()
         data?: return
 
@@ -170,6 +198,8 @@ class RecastingSystem : JavaPlugin() {
             val x = data.getInt("pos_x").toDouble()
             val y = data.getInt("pos_y").toDouble()
             val z = data.getInt("pos_z").toDouble()
+            val fuelAmount = data.getInt("fuel_amount")
+            val itemResult = data.getString("item_result")
 
             val uuid = data.getString("world_uuid")
             val world = Bukkit.getWorld(UUID.fromString(uuid))
@@ -182,7 +212,75 @@ class RecastingSystem : JavaPlugin() {
                 continue
             }
 
-            foundryFurnaces[location] = FoundryFurnace(location)
+            var item: ItemStack? = null
+            if (itemResult != "") {
+                lateinit var material: Material
+                try {
+                    material = Material.valueOf(itemResult)
+                    item = ItemStack(material, 1)
+                }
+
+                catch (exception: IllegalArgumentException) {
+                    val customItem = CustomItemsPlugin.getInstance().set.getItem(itemResult)
+                    if (customItem == null) {
+                        Bukkit.getLogger().warning("Niepoprawny materiał w bazie danych! Ignoruję...")
+
+                        continue
+                    }
+
+                    else item = customItem.create(1)
+                }
+            }
+
+            foundryFurnaces[location] = FoundryFurnace(id, fuelAmount, item)
+        }
+
+        this.loadFoundryFurnaceContentToCache()
+    }
+
+    private fun loadFoundryFurnaceContentToCache() {
+        val data = UsefulMethods.getAllFoundryFurnacesContentFromDatabase()
+        data?: return
+
+        while(data.next()) {
+            val furnaceId = data.getInt("furnace_id")
+            val itemName = data.getString("item")
+            val amount = data.getInt("amount")
+
+            lateinit var material: Material
+
+            try {
+                material = Material.valueOf(itemName)
+            }
+
+            catch (exception: IllegalArgumentException) {
+                Bukkit.getLogger().warning("Niepoprawny materiał w bazie danych! Ignoruję...")
+
+                continue
+            }
+
+            val filteredFurnaces = foundryFurnaces.filterValues {
+                    foundryFurnace -> foundryFurnace.id == furnaceId
+            }
+
+            Bukkit.getLogger().info("[RecastingSystem-DEBUG] ${filteredFurnaces.size}")
+            if (filteredFurnaces.size != 1) {
+                Bukkit.getLogger().warning("Znaleziono kilka piecy hutniczych o tym samym ID!")
+            }
+
+            for (furnace in filteredFurnaces) {
+                (furnace.value).mixtureContent[material] = amount
+
+                (furnace.value).updateInfo()
+            }
+        }
+    }
+
+    private fun loadFuelItemsToList() {
+        val fuels = config.getConfigurationSection("Furnace.Fuel")!!.getValues(false)
+
+        for (fuel in fuels) {
+            fuelItems[fuel.key] = (fuel.value as Int)
         }
     }
 

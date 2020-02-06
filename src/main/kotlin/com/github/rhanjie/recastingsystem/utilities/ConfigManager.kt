@@ -34,7 +34,12 @@ class ConfigManager {
             config.addDefault("MySQL.Username", "root")
             config.addDefault("MySQL.Password", "")
 
-            config.addDefault("Recipes.iron", mapOf(
+            config.addDefault("Furnace.Fuel", mapOf(
+                Material.STICK.toString()to 5,
+                Material.LAVA_BUCKET.toString() to 100
+            ))
+
+            config.addDefault("Recipes.IRON_INGOT", mapOf(
                 Material.IRON_ORE.toString() to 1
             ))
 
