@@ -12,14 +12,17 @@ import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
+import java.sql.Timestamp
 
-class FoundryFurnace constructor(val id: Int, var amountToUse: Int, resultItem: ItemStack?) {
+class FoundryFurnace constructor(val id: Int, val kingdomId: String, var lastTaxDate: Timestamp, var amountToUse: Int, resultItem: ItemStack?) {
     lateinit var inventory: Inventory
         private set
 
     private var infoItem = ItemStack(Material.LAVA_BUCKET, 1)
     var mixtureContent = mutableMapOf<Material, Int>()
         private set
+
+    var isUsing = false
 
     init {
         this.createInventory()
@@ -145,28 +148,31 @@ class FoundryFurnace constructor(val id: Int, var amountToUse: Int, resultItem: 
         Bukkit.getScheduler().scheduleSyncDelayedTask(
             RecastingSystem.access, {
                 val item = inventory.getItem(slot)
-                inventory.clear(slot)
 
-                val customItem = CustomItemsPlugin.getInstance().set.getItem(item)
-                if (customItem == null) {
-                    val type = item!!.type
-                    if (mixtureContent.containsKey(type)) {
-                        val amount = mixtureContent[type]!! + item.amount
-                        mixtureContent[type] = amount
+                if (item != null) {
+                    inventory.clear(slot)
+
+                    val customItem = CustomItemsPlugin.getInstance().set.getItem(item)
+                    if (customItem == null) {
+                        val type = item.type
+                        if (mixtureContent.containsKey(type)) {
+                            val amount = mixtureContent[type]!! + item.amount
+                            mixtureContent[type] = amount
+                        }
+
+                        else mixtureContent[type] = item.amount
+
+                        this.updateInfo()
+
+                        player.sendMessage("${ChatColor.GREEN}Dodałeś nowy element do mieszaniny!")
                     }
 
-                    else mixtureContent[type] = item.amount
-
-                    this.updateInfo()
-
-                    player.sendMessage("${ChatColor.GREEN}Dodałeś nowy element do mieszaniny!")
+                    else {
+                        player.sendMessage("${ChatColor.RED}Nie mozesz spalić niestandardowych przedmiotów!")
+                        player.inventory.addItem(item)
+                    }
                 }
-
-                else {
-                    player.sendMessage("${ChatColor.RED}Nie mozesz spalić niestandardowych przedmiotów!")
-                    player.inventory.addItem(item)
-                }
-            }, 100L
+            }, 0L
         )
     }
 
@@ -193,29 +199,31 @@ class FoundryFurnace constructor(val id: Int, var amountToUse: Int, resultItem: 
         Bukkit.getScheduler().scheduleSyncDelayedTask(
             RecastingSystem.access, {
                 val item = inventory.getItem(slot)
-                inventory.clear(slot)
 
-                val customItem = CustomItemsPlugin.getInstance().set.getItem(item)
-                if (customItem == null) {
-                    val type = item!!.type.toString()
-                    if (type in fuelItems.keys) {
-                        amountToUse += fuelItems[type]!! * item.amount
+                if (item != null) {
+                    inventory.clear(slot)
 
-                        player.sendMessage("${ChatColor.GREEN}Zwiększyłeś ogień!")
+                    val customItem = CustomItemsPlugin.getInstance().set.getItem(item)
+                    if (customItem == null) {
+                        val type = item.type.toString()
+                        if (type in fuelItems.keys) {
+                            amountToUse += fuelItems[type]!! * item.amount
+
+                            player.sendMessage("${ChatColor.GREEN}Zwiększyłeś ogień!")
+                        }
+
+                        else player.sendMessage("${ChatColor.RED}Wrzuciles do ognia niepalacy sie smiec!")
+
+                        this.updateInfo()
                     }
 
-                    else player.sendMessage("${ChatColor.RED}Wrzuciles do ognia niepalacy sie smiec!")
+                    else {
+                        player.sendMessage("${ChatColor.RED}Nie mozesz spalić niestandardowych przedmiotów!")
 
-                    this.updateInfo()
+                        player.inventory.addItem(item)
+                    }
                 }
-
-                else {
-                    player.sendMessage("${ChatColor.RED}Nie mozesz spalić niestandardowych przedmiotów!")
-
-                    player.inventory.addItem(item)
-                }
-
-            }, 100L
+            }, 0L
         )
     }
 

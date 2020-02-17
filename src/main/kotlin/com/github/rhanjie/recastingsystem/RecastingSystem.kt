@@ -1,10 +1,7 @@
 package com.github.rhanjie.recastingsystem
 
 import com.github.rhanjie.recastingsystem.commands.PluginCommands
-import com.github.rhanjie.recastingsystem.listeners.CloseFurnaceWindowListener
-import com.github.rhanjie.recastingsystem.listeners.FurnaceMenuInteractionListener
-import com.github.rhanjie.recastingsystem.listeners.OpenFurnaceListener
-import com.github.rhanjie.recastingsystem.listeners.RemoveFurnaceListener
+import com.github.rhanjie.recastingsystem.listeners.*
 import com.github.rhanjie.recastingsystem.models.FoundryFurnace
 import com.github.rhanjie.recastingsystem.models.ItemModel
 import com.github.rhanjie.recastingsystem.utilities.ConfigManager
@@ -44,6 +41,10 @@ class RecastingSystem : JavaPlugin() {
         this.loadCastingRecipes()
         this.loadFoundryFurnaceToCache()
         this.loadFuelItemsToList()
+
+        val minute = 1200L.toInt()
+        this.server.scheduler.scheduleSyncRepeatingTask(this,
+            { UsefulMethods.collectTaxes() }, 0L, (minute * 15).toLong())
     }
 
     override fun onDisable() {
@@ -52,7 +53,6 @@ class RecastingSystem : JavaPlugin() {
     }
 
     fun reload() {
-        foundryFurnaces.clear()
         castingRecipes.clear()
         fuelItems.clear()
 
@@ -82,7 +82,7 @@ class RecastingSystem : JavaPlugin() {
 
         val createFoundryFurnacesListTable =
             """CREATE TABLE IF NOT EXISTS foundry_furnaces(id INT AUTO_INCREMENT NOT NULL PRIMARY KEY, 
-            world_uuid VARCHAR(100) NOT NULL, pos_x INT NOT NULL, pos_y INT NOT NULL, pos_z INT NOT NULL, 
+            world_uuid VARCHAR(100) NOT NULL, pos_x INT NOT NULL, pos_y INT NOT NULL, pos_z INT NOT NULL, last_tax_date DATETIME NOT NULL, 
             fuel_amount INT NOT NULL DEFAULT 0, item_result VARCHAR(30) NOT NULL DEFAULT "") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"""
 
         databaseManager.updateQuery().setQuery(createFoundryFurnacesListTable)!!.execute()
@@ -106,6 +106,7 @@ class RecastingSystem : JavaPlugin() {
         manager.registerEvents(FurnaceMenuInteractionListener(), this)
         manager.registerEvents(RemoveFurnaceListener(), this)
         manager.registerEvents(CloseFurnaceWindowListener(), this)
+        manager.registerEvents(ExplosionProtectListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {
@@ -155,7 +156,7 @@ class RecastingSystem : JavaPlugin() {
             catch(exception: IllegalArgumentException) {
                 val ingot = CustomItemsPlugin.getInstance().set.getItem(ingotName)
                 if (ingot == null) {
-                    logger.warning("[RecastingSystem] Znaleziono nieistniejacy item ($ingotName)! Ignoruję przepis...")
+                    logger.warning("[RecastingSystem] Znaleziono nieistniejący item ($ingotName)! Ignoruję przepis...")
 
                     continue
                 }
@@ -195,9 +196,11 @@ class RecastingSystem : JavaPlugin() {
 
         while(data.next()) {
             val id = data.getInt("id")
+            val kingdomId = data.getString("kingdom_id")
             val x = data.getInt("pos_x").toDouble()
             val y = data.getInt("pos_y").toDouble()
             val z = data.getInt("pos_z").toDouble()
+            val lastTaxDate = data.getTimestamp("kingdom_id")
             val fuelAmount = data.getInt("fuel_amount")
             val itemResult = data.getString("item_result")
 
@@ -207,8 +210,16 @@ class RecastingSystem : JavaPlugin() {
             val location = Location(world, x, y, z)
             if (foundryFurnaces.containsKey(location)) {
                 Bukkit.getLogger().warning("[NoticeBoard] Znaleziono zdublowane " +
-                        "obiekty pieców hutniczych w bazie danych!!")
+                        "obiekty pieców hutniczych w bazie danych!")
 
+                continue
+            }
+
+            if (location.block.type != Material.FURNACE) {
+                Bukkit.getLogger().warning("[NoticeBoard] Zapisany w bazie danych piec hutniczy" +
+                        "nie istnieje na serwerze! Spróbuję go usunąć...")
+
+                UsefulMethods.removeBrokenFoundryFurnace(location)
                 continue
             }
 
@@ -232,7 +243,7 @@ class RecastingSystem : JavaPlugin() {
                 }
             }
 
-            foundryFurnaces[location] = FoundryFurnace(id, fuelAmount, item)
+            foundryFurnaces[location] = FoundryFurnace(id, kingdomId, lastTaxDate, fuelAmount, item)
         }
 
         this.loadFoundryFurnaceContentToCache()
@@ -263,7 +274,6 @@ class RecastingSystem : JavaPlugin() {
                     foundryFurnace -> foundryFurnace.id == furnaceId
             }
 
-            Bukkit.getLogger().info("[RecastingSystem-DEBUG] ${filteredFurnaces.size}")
             if (filteredFurnaces.size != 1) {
                 Bukkit.getLogger().warning("Znaleziono kilka piecy hutniczych o tym samym ID!")
             }

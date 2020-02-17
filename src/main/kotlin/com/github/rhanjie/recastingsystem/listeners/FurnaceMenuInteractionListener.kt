@@ -14,6 +14,9 @@ class FurnaceMenuInteractionListener : Listener {
         val player = event.whoClicked as? Player ?: return
         val clickedInventory = event.clickedInventory
 
+        if (!event.view.title.contains("Piec hutniczy"))
+            return
+
         if (event.action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
             event.isCancelled = true
 

@@ -2,6 +2,8 @@ package com.github.rhanjie.recastingsystem.commands
 
 import com.github.rhanjie.recastingsystem.RecastingSystem
 import com.github.rhanjie.recastingsystem.utilities.UsefulMethods
+import com.songoda.kingdoms.constants.land.SimpleChunkLocation
+import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.command.Command
@@ -77,26 +79,63 @@ class PluginCommands : CommandExecutor {
         return true
     }
 
-    private fun createFurnaceCommand(sender: Player): Boolean {
+    private fun createFurnaceCommand(player: Player): Boolean {
+        //FABLED KINGDOMS VARIABLES
+        val playerManager = GameManagement.getPlayerManager()
+        val kingdomPlayer = playerManager.getSession(player)
+        val kingdom = kingdomPlayer.kingdom
+
+        if (kingdom == null || kingdom.king != player.uniqueId) {
+            player.sendMessage("${ChatColor.RED} Nie możesz utworzyc pieca hutniczego nie będąc zarządcą królestwa!")
+
+            return false
+        }
+
+        if (kingdom.home_loc == null) {
+            player.sendMessage("${ChatColor.RED}Królestwo nie ma ustalonej pozycji domowej!")
+            player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/k sethome ${ChatColor.RED}i spróbuj ponownie")
+
+            return false
+        }
+
+        val config = RecastingSystem.access.config
+        val furnaceCreateCost = config.getInt("Crafting.CreateCost")
+        if (kingdom.resourcepoints < furnaceCreateCost) {
+            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie pieca hutniczego! " +
+                    "Potrzeba ${ChatColor.GOLD}$furnaceCreateCost")
+
+            return false
+        }
+
         val ignoredMaterials = setOf(
             Material.AIR, Material.CAVE_AIR, Material.VOID_AIR,
             Material.GRASS, Material.CHORUS_FLOWER)
 
-        val block = sender.getTargetBlock(ignoredMaterials, 10)
+        val block = player.getTargetBlock(ignoredMaterials, 10)
         val location = block.location
         location.y += 1
 
+        val landManager = GameManagement.getLandManager()
+        val chunk = SimpleChunkLocation(location.chunk)
+        val land = landManager.getOrLoadLand(chunk)
+        if (land.ownerUUID != kingdom.kingdomUuid) {
+            player.sendMessage("${ChatColor.RED}Piece hutnicze możesz kłaść tylko na swoim terytorium!")
+
+            return false
+        }
+
         val foundryFurnaces = RecastingSystem.access.foundryFurnaces
         if (foundryFurnaces.containsKey(location)) {
-            sender.sendMessage("${ChatColor.RED}Na podanej pozycji juz istnieje piec hutniczy!")
+            player.sendMessage("${ChatColor.RED}Na podanej pozycji juz istnieje piec hutniczy!")
 
             return false
         }
 
         location.block.type = Material.FURNACE
 
-        UsefulMethods.addFoundryFurnace(location)
-        sender.sendMessage("${ChatColor.GREEN}Stworzyłeś piec hutniczy!")
+        UsefulMethods.addFoundryFurnace(kingdom.kingdomUuid.toString(), location)
+        player.sendMessage("${ChatColor.GREEN}Stworzyłeś piec hutniczy!")
+        player.sendMessage("Pobrano ${ChatColor.GOLD}$furnaceCreateCost ${ChatColor.WHITE}punktów zasobów")
 
         return true
     }

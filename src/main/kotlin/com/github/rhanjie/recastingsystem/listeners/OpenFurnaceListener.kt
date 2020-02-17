@@ -1,12 +1,14 @@
 package com.github.rhanjie.recastingsystem.listeners
 
 import com.github.rhanjie.recastingsystem.RecastingSystem
+import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.attribute.Attribute
 import org.bukkit.attribute.AttributeModifier
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.block.Action
 import org.bukkit.event.player.PlayerInteractEvent
 
 class OpenFurnaceListener: Listener {
@@ -15,6 +17,9 @@ class OpenFurnaceListener: Listener {
         val player = event.player
         val block = event.clickedBlock
         block ?: return
+
+        if (event.action != Action.RIGHT_CLICK_BLOCK)
+            return
 
         if (block.type != Material.FURNACE)
             return
@@ -28,6 +33,13 @@ class OpenFurnaceListener: Listener {
         val foundryFurnace = foundryFurnaces[location]!!
         event.isCancelled = true
 
+        if (foundryFurnace.isUsing) {
+            player.sendMessage("${ChatColor.RED}Piec jest aktualnie uzywany przez kogoś innego. Spróbuj ponownie za chwilę")
+
+            return
+        }
+
         player.openInventory(foundryFurnace.inventory)
+        foundryFurnace.isUsing = true
     }
 }
