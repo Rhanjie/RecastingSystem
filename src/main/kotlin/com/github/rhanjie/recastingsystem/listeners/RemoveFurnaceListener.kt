@@ -47,19 +47,28 @@ class RemoveFurnaceListener: Listener {
             return
         }
 
-        val craftingTableRemoveCost = RecastingSystem.access.config.getInt("Furnace.RemoveCost")
-        if (kingdom.resourcepoints < craftingTableRemoveCost) {
+        val furnaceRemoveCost = RecastingSystem.access.config.getInt("Furnace.RemoveCost")
+        if (kingdom.resourcepoints < furnaceRemoveCost) {
             player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na usunięcie pieca hutniczego! " +
-                    "Potrzeba ${ChatColor.GOLD}$craftingTableRemoveCost")
+                    "Potrzeba ${ChatColor.GOLD}$furnaceRemoveCost")
 
             event.isCancelled = true
             return
         }
 
         val id = foundryFurnaces[location]!!.id
+        if (!UsefulMethods.removeFoundryFurnace(id)) {
+            player.sendMessage("${ChatColor.GREEN}Nie udało się usunąć pieca hutniczego! Zgłoś ten błąd administratorowi!")
 
-        UsefulMethods.removeFoundryFurnace(id)
+            event.isCancelled = true
+            return
+        }
+
+        RecastingSystem.access.foundryFurnaces.remove(location)
         player.sendMessage("${ChatColor.GREEN}Usunąłeś piec hutniczy!")
+
+        if (furnaceRemoveCost > 0)
+            player.sendMessage("${ChatColor.WHITE}Pobrano ${ChatColor.GOLD}$furnaceRemoveCost ${ChatColor.WHITE}punktów zasobów!")
     }
 
     private fun onValidate(event: BlockBreakEvent): Boolean {

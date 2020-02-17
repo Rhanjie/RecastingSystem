@@ -30,7 +30,7 @@ class RecastingSystem : JavaPlugin() {
 
     override fun onEnable() {
         access = this
-        version = "1.0"
+        version = "1.1"
 
         ConfigManager.loadAll()
 
@@ -81,9 +81,11 @@ class RecastingSystem : JavaPlugin() {
         }
 
         val createFoundryFurnacesListTable =
-            """CREATE TABLE IF NOT EXISTS foundry_furnaces(id INT AUTO_INCREMENT NOT NULL PRIMARY KEY, 
-            world_uuid VARCHAR(100) NOT NULL, pos_x INT NOT NULL, pos_y INT NOT NULL, pos_z INT NOT NULL, last_tax_date DATETIME NOT NULL, 
-            fuel_amount INT NOT NULL DEFAULT 0, item_result VARCHAR(30) NOT NULL DEFAULT "") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"""
+            """CREATE TABLE IF NOT EXISTS foundry_furnaces(id INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
+            kingdom_id varchar(100) NOT NULL, world_uuid VARCHAR(100) NOT NULL, pos_x INT NOT NULL,
+            pos_y INT NOT NULL, pos_z INT NOT NULL, last_tax_date DATETIME NOT NULL, 
+            fuel_amount INT NOT NULL DEFAULT 0, item_result VARCHAR(30) NOT NULL DEFAULT "")
+            ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"""
 
         databaseManager.updateQuery().setQuery(createFoundryFurnacesListTable)!!.execute()
 
@@ -200,7 +202,7 @@ class RecastingSystem : JavaPlugin() {
             val x = data.getInt("pos_x").toDouble()
             val y = data.getInt("pos_y").toDouble()
             val z = data.getInt("pos_z").toDouble()
-            val lastTaxDate = data.getTimestamp("kingdom_id")
+            val lastTaxDate = data.getTimestamp("last_tax_date")
             val fuelAmount = data.getInt("fuel_amount")
             val itemResult = data.getString("item_result")
 
@@ -293,8 +295,4 @@ class RecastingSystem : JavaPlugin() {
             fuelItems[fuel.key] = (fuel.value as Int)
         }
     }
-
-    /*player.getAttribute(Attribute.GENERIC_ARMOR)!!.addModifier(
-        AttributeModifier("generic.armor", 7.0, AttributeModifier.Operation.ADD_NUMBER)
-    )*/
 }

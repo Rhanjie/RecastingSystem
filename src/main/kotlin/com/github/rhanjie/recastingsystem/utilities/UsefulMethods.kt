@@ -133,7 +133,7 @@ class UsefulMethods {
             transaction.commit()
         }
 
-        fun removeFoundryFurnace(id: Int) {
+        fun removeFoundryFurnace(id: Int): Boolean {
             var deleteQuery = databaseManager.updateQuery()
             var preparedStatement = deleteQuery.setQuery(
                 "DELETE FROM foundry_furnaces_content WHERE furnace_id = ?;")
@@ -142,7 +142,7 @@ class UsefulMethods {
                 Bukkit.getLogger().severe("[RecastingSystem] Coś poszło nie tak podczas " +
                         "usuwania zawartości pieców hutniczych z bazy danych!")
 
-                return
+                return false
             }
 
             preparedStatement.setInt(1, id)
@@ -155,11 +155,13 @@ class UsefulMethods {
                 Bukkit.getLogger().severe("[RecastingSystem] Coś poszło nie tak podczas " +
                         "usuwania pieca hutniczych z bazy danych!")
 
-                return
+                return false
             }
 
             preparedStatement.setInt(1, id)
             deleteQuery.execute()
+
+            return true
         }
 
         fun removeBrokenFoundryFurnace(location: Location) {

@@ -99,7 +99,7 @@ class PluginCommands : CommandExecutor {
         }
 
         val config = RecastingSystem.access.config
-        val furnaceCreateCost = config.getInt("Crafting.CreateCost")
+        val furnaceCreateCost = config.getInt("Furnace.CreateCost")
         if (kingdom.resourcepoints < furnaceCreateCost) {
             player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie pieca hutniczego! " +
                     "Potrzeba ${ChatColor.GOLD}$furnaceCreateCost")

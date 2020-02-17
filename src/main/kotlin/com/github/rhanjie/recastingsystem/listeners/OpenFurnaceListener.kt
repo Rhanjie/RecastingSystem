@@ -1,6 +1,7 @@
 package com.github.rhanjie.recastingsystem.listeners
 
 import com.github.rhanjie.recastingsystem.RecastingSystem
+import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.attribute.Attribute
@@ -10,6 +11,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.player.PlayerInteractEvent
+import java.util.*
 
 class OpenFurnaceListener: Listener {
     @EventHandler(priority = EventPriority.NORMAL)
@@ -32,6 +34,19 @@ class OpenFurnaceListener: Listener {
 
         val foundryFurnace = foundryFurnaces[location]!!
         event.isCancelled = true
+
+        //FABLED KINGDOMS VARIABLES
+        val playerManager = GameManagement.getPlayerManager()
+        val kingdomPlayer = playerManager.getSession(player)
+        val kingdom = kingdomPlayer.kingdom
+
+        val furnaceKingdomId = UUID.fromString(foundryFurnace.kingdomId)
+
+        if (kingdom == null || kingdom.kingdomUuid != furnaceKingdomId) {
+            player.sendMessage("${ChatColor.RED}Nie możesz używać pieca hutniczego należącego do innego królestwa!")
+
+            return
+        }
 
         if (foundryFurnace.isUsing) {
             player.sendMessage("${ChatColor.RED}Piec jest aktualnie uzywany przez kogoś innego. Spróbuj ponownie za chwilę")
