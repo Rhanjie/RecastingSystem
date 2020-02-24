@@ -4,8 +4,6 @@ import com.github.rhanjie.recastingsystem.RecastingSystem
 import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.ChatColor
 import org.bukkit.Material
-import org.bukkit.attribute.Attribute
-import org.bukkit.attribute.AttributeModifier
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener

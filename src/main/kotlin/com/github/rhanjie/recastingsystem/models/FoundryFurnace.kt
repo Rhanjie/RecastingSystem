@@ -290,6 +290,9 @@ class FoundryFurnace constructor(val id: Int, val kingdomId: String, var lastTax
         for (recipe in castingRecipes) {
             var isThatRecipe = true
 
+            if (mixtureContent.size != recipe.value.size)
+                continue
+
             for (element in mixtureContent) {
                 val elementName = element.key.toString()
                 val amount = element.value

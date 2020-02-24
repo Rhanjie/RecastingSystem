@@ -30,7 +30,7 @@ class RecastingSystem : JavaPlugin() {
 
     override fun onEnable() {
         access = this
-        version = "1.1"
+        version = "1.1.1"
 
         ConfigManager.loadAll()
 
@@ -109,6 +109,7 @@ class RecastingSystem : JavaPlugin() {
         manager.registerEvents(RemoveFurnaceListener(), this)
         manager.registerEvents(CloseFurnaceWindowListener(), this)
         manager.registerEvents(ExplosionProtectListener(), this)
+        manager.registerEvents(KingdomDeleteListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {

@@ -1,5 +1,5 @@
 name: RecastingSystem
-version: 1.1
+version: 1.1.1
 author: RhAnjiE
 main: com.github.rhanjie.recastingsystem.RecastingSystem
 api-version: "1.13"
