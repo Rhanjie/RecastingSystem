@@ -38,7 +38,7 @@ class OpenFurnaceListener: Listener {
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
 
-        val furnaceKingdomId = UUID.fromString(foundryFurnace.kingdomId)
+        val furnaceKingdomId = UUID.fromString(foundryFurnace.ownerUuid)
 
         if (kingdom == null || kingdom.kingdomUuid != furnaceKingdomId) {
             player.sendMessage("${ChatColor.RED}Nie możesz używać pieca hutniczego należącego do innego królestwa!")

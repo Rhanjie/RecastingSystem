@@ -15,9 +15,9 @@ class KingdomDeleteListener: Listener {
         val foundryFurnaces = plugin.foundryFurnaces
 
         val kingdom = event.kingdom
-        val kingdomId = kingdom.kingdomUuid.toString()
+        val ownerUuid = kingdom.kingdomUuid.toString()
 
-        val filteredFurnaces = foundryFurnaces.filterValues { it.kingdomId == kingdomId}
+        val filteredFurnaces = foundryFurnaces.filterValues { it.ownerUuid == ownerUuid}
         for (filteredFurnace in filteredFurnaces) {
             foundryFurnaces.remove(filteredFurnace.key)
         }

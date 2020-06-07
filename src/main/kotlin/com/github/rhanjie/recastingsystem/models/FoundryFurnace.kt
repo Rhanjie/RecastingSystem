@@ -14,7 +14,7 @@ import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import java.sql.Timestamp
 
-class FoundryFurnace constructor(val id: Int, val kingdomId: String, var lastTaxDate: Timestamp, var amountToUse: Int, resultItem: ItemStack?) {
+class FoundryFurnace constructor(val id: Int, val ownerUuid: String, var lastTaxDate: Timestamp, var amountToUse: Int, resultItem: ItemStack?) {
     lateinit var inventory: Inventory
         private set
 

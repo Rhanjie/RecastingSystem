@@ -39,7 +39,7 @@ class RemoveFurnaceListener: Listener {
 
         val foundryFurnace = foundryFurnaces[location]!!
 
-        val kingdomUuid = UUID.fromString(foundryFurnace.kingdomId)
+        val kingdomUuid = UUID.fromString(foundryFurnace.ownerUuid)
         if (kingdom.kingdomUuid != kingdomUuid) {
             player.sendMessage("${ChatColor.RED}Podany piec hutniczy należy do innego królestwa!")
 

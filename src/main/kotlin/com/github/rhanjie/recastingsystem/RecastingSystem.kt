@@ -82,7 +82,7 @@ class RecastingSystem : JavaPlugin() {
 
         val createFoundryFurnacesListTable =
             """CREATE TABLE IF NOT EXISTS foundry_furnaces(id INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
-            kingdom_id varchar(100) NOT NULL, world_uuid VARCHAR(100) NOT NULL, pos_x INT NOT NULL,
+            owner_uuid varchar(100) NOT NULL, world_uuid VARCHAR(100) NOT NULL, pos_x INT NOT NULL,
             pos_y INT NOT NULL, pos_z INT NOT NULL, last_tax_date DATETIME NOT NULL, 
             fuel_amount INT NOT NULL DEFAULT 0, item_result VARCHAR(30) NOT NULL DEFAULT "")
             ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"""
@@ -199,7 +199,7 @@ class RecastingSystem : JavaPlugin() {
 
         while(data.next()) {
             val id = data.getInt("id")
-            val kingdomId = data.getString("kingdom_id")
+            val ownerUuid = data.getString("owner_uuid")
             val x = data.getInt("pos_x").toDouble()
             val y = data.getInt("pos_y").toDouble()
             val z = data.getInt("pos_z").toDouble()
@@ -246,7 +246,7 @@ class RecastingSystem : JavaPlugin() {
                 }
             }
 
-            foundryFurnaces[location] = FoundryFurnace(id, kingdomId, lastTaxDate, fuelAmount, item)
+            foundryFurnaces[location] = FoundryFurnace(id, ownerUuid, lastTaxDate, fuelAmount, item)
         }
 
         this.loadFoundryFurnaceContentToCache()

@@ -3,7 +3,6 @@ package com.github.rhanjie.recastingsystem.utilities
 import com.github.rhanjie.recastingsystem.RecastingSystem
 import com.github.rhanjie.recastingsystem.models.FoundryFurnace
 import com.github.rhanjie.recastingsystem.utilities.database.Transaction
-import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Location
@@ -18,18 +17,18 @@ class UsefulMethods {
         private val plugin = RecastingSystem.access
         private val databaseManager = plugin.databaseManager
 
-        fun addFoundryFurnace(kingdomId: String, location: Location): Boolean {
+        fun addFoundryFurnace(ownerUuid: String, location: Location): Boolean {
             location.world ?: return false
 
             val query = databaseManager.updateQuery()
             val preparedStatement = query.setQuery(
-                "INSERT INTO foundry_furnaces (kingdom_id, world_uuid, pos_x, pos_y, pos_z, last_tax_date) " +
+                "INSERT INTO foundry_furnaces (owner_uuid, world_uuid, pos_x, pos_y, pos_z, last_tax_date) " +
                 "VALUES (?, ?, ?, ?, ?, now()) ON DUPLICATE KEY UPDATE world_uuid = world_uuid;")
 
             preparedStatement ?: return false
 
             val uuid: String = location.world?.uid.toString()
-            preparedStatement.setString(1, kingdomId)
+            preparedStatement.setString(1, ownerUuid)
             preparedStatement.setString(2, uuid)
             preparedStatement.setInt(3, location.blockX)
             preparedStatement.setInt(4, location.blockY)
@@ -48,7 +47,7 @@ class UsefulMethods {
             val foundryFurnaces = plugin.foundryFurnaces
             val currentTime = Timestamp.valueOf(LocalDateTime.now())
 
-            foundryFurnaces[location] = FoundryFurnace(id, kingdomId, currentTime, 0, null)
+            foundryFurnaces[location] = FoundryFurnace(id, ownerUuid, currentTime, 0, null)
 
             return true
         }
@@ -222,16 +221,15 @@ class UsefulMethods {
         }
 
         fun collectTaxes() {
-            Bukkit.getLogger().info("[RecastingSystem] Nastał moment pobrania podatków")
-
-            val kingdomsManager = GameManagement.getKingdomManager()
+            //TODO: Get money from player account
+            /*Bukkit.getLogger().info("[RecastingSystem] Nastał moment pobrania podatków")
 
             val foundryFurnaces = plugin.foundryFurnaces
             for (foundryFurnacePair in foundryFurnaces.toList()) {
                 val foundryFurnace = foundryFurnacePair.second
-                val kingdomId = foundryFurnace.kingdomId
+                val ownerUuid = foundryFurnace.ownerUuid
 
-                val offlineKingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomId)]
+                val offlineKingdom = kingdomsManager.kingdomList[UUID.fromString(ownerUuid)]
                 if (offlineKingdom == null) {
                     Bukkit.getLogger().severe("[RecastingSystem] W bazie danych istnieje odwołanie do nieistniejącego królestwa!")
 
@@ -245,7 +243,7 @@ class UsefulMethods {
                 val time = foundryFurnace.lastTaxDate.toLocalDateTime().plusHours(extraHours)
 
                 if (currentTime.isAfter(time)) {
-                    if (!kingdomsManager.kingdomList.containsKey(UUID.fromString(kingdomId))) {
+                    if (!kingdomsManager.kingdomList.containsKey(UUID.fromString(ownerUuid))) {
                         Bukkit.getLogger().severe("[RecastingSystem] W bazie danych istnieje odwołanie do nieistniejącego królestwa!")
 
                         continue
@@ -272,8 +270,7 @@ class UsefulMethods {
 
                     owner?.sendMessage("Pobrano podatek w wysokości ${ChatColor.GOLD}$tax${ChatColor.WHITE}!")
                 }
-            }
-
+            }*/
         }
     }
 }
