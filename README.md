@@ -1,5 +1,13 @@
 ## RecastingSystem
-A minecraft plugin that adds a new way of recasting items to additional types of ingots
+A minecraft plugin that adds a new way of recasting items to additional types of ingots.
 
-##### Current version:
-###### 1.0-SNAPSHOT
+Created for Emporia minecraft server
+
+##### Current version: 1.2
+
+## How to start
+Create libs directory in the main directory and put:
+
+- CustomItems.jar
+
+Then refresh gradle project and try build a jar
