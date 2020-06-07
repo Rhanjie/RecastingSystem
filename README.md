@@ -1,7 +1,7 @@
 ## RecastingSystem
 A minecraft plugin that adds a new way of recasting items to additional types of ingots.
 
-Created for Emporia minecraft server
+Created for Emporium minecraft server
 
 ##### Current version: 1.2
 
