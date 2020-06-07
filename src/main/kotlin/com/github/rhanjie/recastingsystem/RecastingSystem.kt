@@ -30,7 +30,7 @@ class RecastingSystem : JavaPlugin() {
 
     override fun onEnable() {
         access = this
-        version = "1.1.1"
+        version = "1.2"
 
         ConfigManager.loadAll()
 
